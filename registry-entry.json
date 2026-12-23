@@ -1,0 +1,11 @@
+{
+  "package": "magpie-loomy",
+  "name": "讯飞 Loomy",
+  "providers": [
+    "loomy"
+  ],
+  "summary": {
+    "en": "Loomy (讯飞) as a Magpie/OpenCode provider: isolated-browser web login, loomy-native.node traceparent signing, automatic device-token renewal, model catalogue, credits and check-in. Requires the local Loomy desktop client installed.",
+    "zh": "讯飞 Loomy 的 Magpie/OpenCode 供应商插件：隔离浏览器网页登录、loomy-native.node 签名、设备令牌自动续期、模型目录、积分与签到；需本机安装 Loomy 桌面客户端。"
+  }
+}
