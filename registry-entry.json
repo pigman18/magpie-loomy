@@ -5,7 +5,7 @@
     "loomy"
   ],
   "summary": {
-    "en": "Loomy (讯飞) as a Magpie/OpenCode provider: isolated-browser web login, loomy-native.node traceparent signing, automatic device-token renewal, model catalogue, credits and check-in. Requires the local Loomy desktop client installed.",
-    "zh": "讯飞 Loomy 的 Magpie/OpenCode 供应商插件：隔离浏览器网页登录、loomy-native.node 签名、设备令牌自动续期、模型目录、积分与签到；需本机安装 Loomy 桌面客户端。"
+    "en": "Loomy (讯飞) as a Magpie/OpenCode provider: 12 models (deepseek-v4.1-flash-1214, GLM-5.3-Flash, Qwen 3.8 Flash, Hy4 Flash, Spark X2.6, auto, plus image/video models); isolated-browser web login (WeChat/SMS, automatic device-evidence), loomy-native.node traceparent signing, automatic device-token renewal, dual credit wallets and daily check-in; requires the Loomy desktop client installed. Maintenance status: active.",
+    "zh": "讯飞 Loomy 的 magpie / OpenCode 供应商插件：12 个模型（deepseek-v4.1-flash-1214、GLM-5.3-Flash、Qwen 3.8 Flash、Hy4 Flash、Spark X2.6、auto 等，含画图/视频模型）；隔离浏览器网页登录（微信/手机验证码，自动完成设备资料采集）、loomy-native.node 签名 traceparent、设备令牌自动续期、双积分钱包与每日签到；需安装本机 Loomy 桌面客户端。维护状态：正常维护。"
   }
 }
