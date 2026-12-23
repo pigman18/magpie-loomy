@@ -24,18 +24,24 @@ function prunePendingWebLogins() {
 
 function webAccountFromResult(out) {
   const uid = out.userId || ""
+  const nickname = String(out.nickname || "").trim()
+  const accountId = nickname || `Loomy 网页 ···${String(uid || out.session).slice(-4)}`
   return {
     type: "success",
     refresh: "",
     access: out.session,
     expires: out.expiresAt || 0,
     signedInAt: out.expiresAt && out.expiresAt > SESSION_TTL ? out.expiresAt - SESSION_TTL : Date.now(),
-    accountId: `Loomy 网页 ···${String(uid || out.session).slice(-4)}`,
+    accountId,
+    ...(nickname ? { name: nickname } : {}),
+    ...(out.headpic ? { avatar: out.headpic } : {}),
     uid: uid || undefined,
     source: "web",
     metadata: {
       userId: uid,
       phone: out.phone || "",
+      ...(nickname ? { nickname } : {}),
+      ...(out.headpic ? { headpic: out.headpic } : {}),
       websiteCookie: out.cookie,
       ...(out.deviceToken ? { deviceToken: out.deviceToken, deviceTokenExpiresAt: out.deviceTokenExpiresAt } : {}),
       deviceId: readDeviceId() || "",

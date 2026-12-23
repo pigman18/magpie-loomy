@@ -88,6 +88,32 @@ function errText(r) {
   return r.json?.error || r.json?.desc || r.json?.code || `HTTP ${r.status}`
 }
 
+async function getJson(url, headers, fetchImpl = fetch) {
+  const res = await fetchImpl(url, { method: "GET", headers, redirect: "error", signal: AbortSignal.timeout(20_000) })
+  const text = await res.text().catch(() => "")
+  let json = null
+  try {
+    json = JSON.parse(text)
+  } catch {}
+  return { ok: res.ok, status: res.status, json, text }
+}
+
+/** 用网站会话取账号资料（昵称/头像）；失败返回 null，不阻塞登录 */
+export async function fetchWorkspaceProfile({ cookie, fetchImpl = fetch } = {}) {
+  if (!cookie) return null
+  try {
+    const r = await getJson(`${workspaceBase()}/api/workspace/auth/profile`, cookieHeaders(cookie), fetchImpl)
+    if (!r.ok || r.json?.success !== true) return null
+    const d = r.json.data || {}
+    return {
+      nickname: typeof d.nickname === "string" ? d.nickname.trim() : "",
+      headpic: typeof d.headpic === "string" && d.headpic ? d.headpic : "",
+    }
+  } catch {
+    return null
+  }
+}
+
 // ── 登录回调地址解析 ────────────────────────────────────────────────────────
 
 /** 解析用户粘贴的 loomy-desktop://auth/callback?code=&state=&request_id= */
@@ -262,12 +288,16 @@ export async function completeWebLogin({ pending, pasted, fetchImpl = fetch, pol
   const session = ms.json.data || {}
   if (!session.session) throw new Error("模型会话响应里没有 session")
 
+  const profile = await fetchWorkspaceProfile({ cookie, fetchImpl })
+
   return {
     cookie,
     session: session.session,
     userId: String(session.userId || data.userId || ""),
     expiresAt: Number(session.expiresAt) || 0,
     phone: data.phone || "",
+    nickname: profile?.nickname || "",
+    headpic: profile?.headpic || "",
     deviceToken,
     deviceTokenExpiresAt,
     evidenceState: evidence.state,

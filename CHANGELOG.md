@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3 — 2026-12-23
+
+- 网页登录后调用 `/api/workspace/auth/profile` 获取账号昵称与头像：账号显示名改用昵称（拿不到才回落到「Loomy 网页 ···xxxx」），并写入 metadata.nickname/headpic 与 avatar
+
 ## 0.2.2 — 2026-12-23
 
 - 网页登录改为**隔离浏览器 + 自动完成**：参考 magpie-marvis 的 `openIsolatedLogin`，插件自己起一次性 Chromium（temp profile、独立 Cookie，不碰日常浏览器），从 CDP 捕获登录接口响应里的 `loomy-desktop://auth/callback?...` 后自动换取网站会话 / 设备令牌 / model session；用户无需复制/粘贴，也避免默认浏览器已有 Cookie 导致的「此登录请求已在其他浏览器打开」

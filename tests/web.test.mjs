@@ -86,6 +86,7 @@ test("completeWebLogin：换令牌 → 轮询设备令牌 → 换 model session"
     }
     if (url.endsWith("/api/workspace/device-evidence/complete")) return jsonResponse({ success: true, data: { state: "completed" } })
     if (url.endsWith("/api/workspace/auth/model-session")) return jsonResponse({ success: true, data: { userId: "u1", session: "a".repeat(32), expiresAt: 1234567890 } })
+    if (url.endsWith("/api/workspace/auth/profile")) return jsonResponse({ success: true, data: { nickname: "测试昵称", headpic: "https://example/avatar.png", sign: null } })
     throw new Error("unexpected " + url)
   }
   const out = await completeWebLogin({ pending, pasted, fetchImpl, pollOptions: { intervalMs: 1, timeoutMs: 500 } })
@@ -93,6 +94,8 @@ test("completeWebLogin：换令牌 → 轮询设备令牌 → 换 model session"
   assert.equal(out.session, "a".repeat(32))
   assert.equal(out.deviceToken, "v2:TOK")
   assert.equal(out.userId, "u1")
+  assert.equal(out.nickname, "测试昵称")
+  assert.equal(out.headpic, "https://example/avatar.png")
   assert.ok(out.deviceTokenExpiresAt > Date.now())
   assert.equal(resultCalls, 2)
 })
