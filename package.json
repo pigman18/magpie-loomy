@@ -1,6 +1,6 @@
 {
   "name": "magpie-loomy",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Magpie / OpenCode provider plugin for Loomy (讯飞 Loomy): web login in an isolated browser with automatic device-evidence token renewal, local loomy-native.node traceparent signing, model catalogue, credits and daily check-in.",
   "type": "module",
   "main": "./index.mjs",

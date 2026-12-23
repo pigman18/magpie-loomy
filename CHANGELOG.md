@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — 2026-12-24
+
+- 签到改用 Loomy 2.0 客户端的新接口：`GET /api/workspace/auth/points-summary` 查 `dailyCheckIn` 状态，`available` 时 `POST /api/workspace/points/daily-check-in {businessDate:"YYYY-MM-DD"}` 领取；旧接口 `loomyad /api/v1/points/first-login` 已不能刷新每日积分（返回成功但每日签到仍是 available）
+- 积分钱包（usage）也改用 `points-summary`（`permanent` / `daily` / `dailyCheckIn`）：未签到时不再虚报每日 5000 已用/剩余；两个接口只要 Bearer + token 头（model session）即可，不需要网站会话 cookie
+
 ## 0.2.3 — 2026-12-23
 
 - 网页登录后调用 `/api/workspace/auth/profile` 获取账号昵称与头像：账号显示名改用昵称（拿不到才回落到「Loomy 网页 ···xxxx」），并写入 metadata.nickname/headpic 与 avatar

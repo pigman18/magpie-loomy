@@ -37,7 +37,7 @@
 - **复用官方插件逻辑**（`@magpie-community/opencode-loomy-auth`，MIT）：
   - 短信验证码登录 / 手动粘贴 session（账号域 HMAC-SHA1 签名）
   - 模型目录（`/api/v1/models`，实时更新；未登录时用静态表）
-  - 双积分钱包 + 每日签到（`/api/v1/points/first-login`）
+  - 双积分钱包 + 每日签到（`GET /api/workspace/auth/points-summary` + `POST /api/workspace/points/daily-check-in`，Bearer+token 头即可）
   - 请求体适配：`reasoning_effort` 折叠、`max_tokens → max_completion_tokens`、`store:false`、
     老 DeepSeek 的 `<image_base64>` 图片标记、错误码映射（业务码 / 登录失效 / 内容过长）
 - **发包改为客户端形状**：
