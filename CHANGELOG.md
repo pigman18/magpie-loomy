@@ -2,8 +2,12 @@
 
 ## 0.3.0 — 2026-12-24
 
-- 签到改用 Loomy 2.0 客户端的新接口：`GET /api/workspace/auth/points-summary` 查 `dailyCheckIn` 状态，`available` 时 `POST /api/workspace/points/daily-check-in {businessDate:"YYYY-MM-DD"}` 领取；旧接口 `loomyad /api/v1/points/first-login` 已不能刷新每日积分（返回成功但每日签到仍是 available）
-- 积分钱包（usage）也改用 `points-summary`（`permanent` / `daily` / `dailyCheckIn`）：未签到时不再虚报每日 5000 已用/剩余；两个接口只要 Bearer + token 头（model session）即可，不需要网站会话 cookie
+**修复（签到改用 2.0 新接口 + 积分钱包改用 points-summary）**
+
+- 每日签到改用 Loomy 2.0 客户端的新接口：先 `GET /api/workspace/auth/points-summary` 看 `dailyCheckIn.status`，为 `available` 时 `POST /api/workspace/points/daily-check-in {businessDate:"YYYY-MM-DD"}` 领取（返回 `status:"claimed"`、`amount:5000`），已签到直接返回 `done`；两个接口只要 `Authorization: Bearer` + `token` 头（model session），不需要网站会话 cookie。
+- 旧接口 `loomyad /api/v1/points/first-login` 已失效：返回成功但 `dailyCheckIn` 仍是 `available`、每日积分不会到账，插件不再调用它。
+- 积分钱包（usage）改读 `points-summary` 的 `permanent` / `daily` / `dailyCheckIn`：未签到时显示「今日未签到（0/5000）」，不再虚报每日 5000 已用/剩余；已签到时按 `amount - daily` 计算已用。
+- 签到遇到人机验证（`FREE_REWARD_VERIFICATION_REQUIRED`）时明确提示失败原因，不伪造成功。
 
 ## 0.2.3 — 2026-12-23
 
