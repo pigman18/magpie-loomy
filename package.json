@@ -1,5 +1,5 @@
 {
-  "name": "magpie-loomy",
+  "name": "@pigman18/magpie-loomy",
   "version": "0.3.0",
   "description": "Magpie / OpenCode provider plugin for Loomy (讯飞 Loomy): web login in an isolated browser with automatic device-evidence token renewal, local loomy-native.node traceparent signing, model catalogue, credits and daily check-in.",
   "type": "module",
@@ -18,7 +18,8 @@
     "registry-entry.json"
   ],
   "scripts": {
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "publish:npm": "npm publish --access public --registry https://registry.npmjs.org"
   },
   "keywords": [
     "magpie",
@@ -44,5 +45,9 @@
       "en": "Loomy (讯飞) as a Magpie/OpenCode provider. Requires the local Loomy desktop client installed (loomy-native.node traceparent mark + device id). Sign in with web login in an isolated browser (no running client needed; device token auto-renews via headless Edge/Chrome) or import from the local client; model catalogue, dual credit wallets and daily check-in included.",
       "zh": "讯飞 Loomy 的 Magpie/OpenCode 供应商插件。要求本机安装 Loomy 桌面客户端（loomy-native.node 签名 + 设备号）。支持隔离浏览器网页登录（无需运行客户端，设备令牌用无头 Edge/Chrome 自动续期）或从本机客户端导入；含模型目录、双积分钱包与每日签到。"
     }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pigman18/magpie-loomy.git"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "package": "magpie-loomy",
+  "package": "@pigman18/magpie-loomy",
   "name": "讯飞 Loomy",
   "providers": [
     "loomy"
