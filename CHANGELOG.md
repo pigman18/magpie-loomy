@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.3.3 — 2026-12-29
+
+**去除运行时对 Loomy 本地文件/客户端的依赖（浏览器登录与设备证据保留）**
+
+- 新增 `src/loomy/device-id.mjs`：`X-Loomy-Device-ID` 由插件自己生成 `desktop-<uuid>` 并持久化到 `~/.config/magpie/loomy-device-id`（首次若存在旧 `~/.loomy/device-id` 则沿用）；实测全新随机 device-id 发 `chat/completions` 返回 200。
+- 移除「从本机 Loomy 客户端导入」「手动粘贴 session」登录方式与 `memory.mjs` 进程内存扫描；登录方式只剩网页登录（隔离浏览器）。`device-token.mjs` 不再回落客户端内存令牌。
+- `protocol.mjs` / `web.mjs` / `device-token.mjs` 不再读取安装目录、`loomy-build.json`、`loomy-native.node`；客户端版本用常量 `CLIENT_FALLBACK_VERSION`（2.0.2）。
+- 新增 `src/loomy/errors.mjs` 共享 `ClientUnavailableError`；`client.mjs` / `memory.mjs` / `mark-helper.cjs` 仅保留作 native 基线对拍，运行时不再调用。
+- `scripts/smoke.mjs` 改为读取 `plugin-auth.json` 里已登录的 loomy 网页账号。
+
+## 0.3.2 — 2026-12-29
+
+**逆向：`loomy-native.node` 的 mark 算法改为纯 JS**
+
+- 反汇编 Loomy 2.0.2 `resources/native/win32-x64/loomy-native.node`（N-API addon），还原 `mark(minute, method, path, digest, b, sessionHash)`：内嵌 mask（两张 32 字节表 + 4 字节置换表 + 固定 LCG）→ `HMAC-SHA256(mask, sessionHash)` → `HMAC-SHA256(上一步, "lm1\n<minute>\n<METHOD>\n<PATH>\n<digest>\n<b>")` → 取前 4 字节 hex。
+- 新增 `src/loomy/mark-algo.mjs`（纯 JS，输入校验与 native 一致）；默认请求签名走纯 JS，不再需要 `Loomy.exe` / `loomy-native.node`。
+- `runNativeMark` 保留为基线；新增 `scripts/verify-mark-native.mjs` 与 native 随机对拍（实测 40/40 一致），测试里加入 4 组 native 固定向量。
+- 实测：把 `LOOMY_EXE` 指向不存在的路径后，用纯 JS mark 发真实 `chat/completions` 请求返回 200。
+
+## 0.3.1 — 2026-12-29
+
+**优化（设备令牌持久化 + 提前续期，修复宿主重启后首字慢）**
+
+- 网页登录账号的 `X-Loomy-Device-Token` 现在持久化到 `~/.config/magpie/loomy-device-token.json`（按网站会话哈希分账号、原子写、0600，可用 `LOOMY_DEVICE_TOKEN_FILE` 覆盖）。插件宿主重启或令牌尚未过期时直接读缓存，不再重新跑浏览器设备证据。
+- 提前续期：剩余寿命低于 5 分钟时，本次请求先用旧令牌发出，后台异步续期并写盘（stale-while-revalidate）；只有剩余不足 30 秒/已过期才同步等待续期。
+- 网页登录成功后立即把拿到的令牌落盘；若登录时未拿到，则后台预热一次，避免第一次对话等设备证据（实测续期约 7.4 秒，读缓存约 2 毫秒）。
+- 额度查询（usage）与签到时顺带预热设备令牌（不阻塞钩子返回），magpie 周期性刷新额度即可保持令牌新鲜。
+- 多 host 进程共享缓存：写前合并磁盘条目，避免互相覆盖；上游 401/403 时清掉对应账号的缓存条目。
+
 ## 0.3.0 — 2026-12-24
 
 **修复（签到改用 2.0 新接口 + 积分钱包改用 points-summary）**

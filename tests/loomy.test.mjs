@@ -16,6 +16,7 @@ import {
   signedTraceparent,
 } from "../src/loomy/mark.mjs"
 import { buildSignedHeaders } from "../src/loomy/protocol.mjs"
+import { computeMark, markMask, validMarkInputs } from "../src/loomy/mark-algo.mjs"
 import {
   foldReasoning,
   prefersTagFormat,
@@ -62,6 +63,68 @@ test("markInputs + assembleTraceparent：字段与客户端一致（minute 用 o
   assert.match(inp.b, /^[0-9a-f]{8}$/)
   assert.equal(inp.sessionHash, sessionHashOf("abc"))
   assert.equal(assembleTraceparent("a".repeat(32), "deadbeef", "41268343"), `00-${"a".repeat(32)}-deadbeef41268343-01`)
+})
+
+test("computeMark：与 loomy-native.node 2.0.2 的固定向量一致", () => {
+  // 向量由 2026-12-29 在本机用 Loomy.exe (ELECTRON_RUN_AS_NODE=1) 调 native.mark 采集
+  const vectors = [
+    [
+      { minute: 29966954, method: "POST", path: "/api/v1/chat/completions", digest: "09a156fec385db0829d42a7c04751be4", b: "bd5af93b", sessionHash: "a".repeat(64) },
+      "5106ab82",
+    ],
+    [
+      {
+        minute: 0,
+        method: "GET",
+        path: "/api/v1/desktop/models",
+        digest: "-",
+        b: "77432d10",
+        sessionHash: "26706d7e805da846a32c3bb81e3c29b62179273c8eb5bb682575ec87a171ac82",
+      },
+      "180e9628",
+    ],
+    [
+      { minute: 1099511627775, method: "DELETE", path: "/api/x", digest: "f".repeat(32), b: "00000000", sessionHash: "0".repeat(64) },
+      "b0389539",
+    ],
+    [
+      {
+        minute: 12345678,
+        method: "POST",
+        path: "/api/v1/images/generations",
+        digest: "0123456789abcdef0123456789abcdef",
+        b: "deadbeef",
+        sessionHash: "f".repeat(64),
+      },
+      "f9f74789",
+    ],
+  ]
+  for (const [input, expect] of vectors) {
+    assert.equal(computeMark(input), expect)
+    assert.equal(validMarkInputs(input), true)
+  }
+  assert.equal(markMask().length, 32)
+  // 与 native 相同的输入校验：非法输入返回 null
+  assert.equal(computeMark({ ...vectors[0][0], method: "post" }), null)
+  assert.equal(computeMark({ ...vectors[0][0], minute: -1 }), null)
+  assert.equal(computeMark({ ...vectors[0][0], minute: 2 ** 40 }), null)
+  assert.equal(computeMark({ ...vectors[0][0], path: "api/x" }), null)
+  assert.equal(computeMark({ ...vectors[0][0], digest: "xyz" }), null)
+})
+
+test("signedTraceparent：不传 markFn 时走纯 JS mark，不依赖 Loomy 客户端", async () => {
+  const now = 1_798_016_292_000
+  const { traceparent, inputs } = await signedTraceparent(null, {
+    method: "POST",
+    pathname: "/api/v1/chat/completions",
+    body: "{}",
+    session: "abc",
+    offsetMs: 0,
+    now,
+  })
+  const expect = computeMark(inputs)
+  assert.ok(expect)
+  assert.equal(traceparent, `00-${traceparent.split("-")[1]}-${inputs.b}${expect}-01`)
 })
 
 test("signedTraceparent：用注入的 markFn 验证调用参数与 traceparent 拼接", async () => {

@@ -1,7 +1,10 @@
-// 实测脚本：用插件自己的钩子走一遍「从本机客户端导入 → 模型请求 → 积分查询」
+// 实测脚本：用插件自己的钩子走一遍「已登录账号 → 模型请求 → 积分查询」
 // 用法：node scripts/smoke.mjs [--prompt "只回复 OK"] [--model deepseek-v4.1-flash-1214]
-// 需要本机 Loomy 客户端已安装并运行、已登录。
+// 账号取本机 magpie 的 ~/.config/magpie/plugin-auth.json（loomy 网页登录账号）。
 
+import { readFileSync } from "node:fs"
+import { homedir } from "node:os"
+import { join } from "node:path"
 import { LoomyAuthPlugin } from "../index.mjs"
 
 const argv = process.argv.slice(2)
@@ -16,16 +19,15 @@ const plugin = await LoomyAuthPlugin()
 const hooks = plugin.auth
 
 console.log("[1] 登录方法:", hooks.methods.map((m) => m.label).join(" | "))
-const importMethod = hooks.methods.find((m) => /客户端/.test(m.label))
-const authStep = await importMethod.authorize()
-console.log("[2] authorize ->", { url: authStep.url, opened: authStep.opened, method: authStep.method, instructions: authStep.instructions })
-const authRes = await authStep.callback()
-if (authRes.type !== "success") {
-  console.error("[2] 导入失败:", authRes.error)
+const authFile = join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "magpie", "plugin-auth.json")
+const store = JSON.parse(readFileSync(authFile, "utf8"))
+const found = Object.entries(store).find(([k, v]) => k.startsWith("loomy") && v?.type === "oauth" && v?.metadata?.websiteCookie)
+if (!found) {
+  console.error("[2] 没找到网页登录的 loomy 账号（请先在 magpie 里完成网页登录）")
   process.exit(1)
 }
-const auth = { ...authRes, type: "oauth" }
-console.log("[2] 导入成功:", { accountId: authRes.accountId, uid: authRes.uid, source: authRes.source, expires: authRes.expires })
+const auth = { ...found[1], type: "oauth" }
+console.log("[2] 账号:", found[0], "| accountId:", auth.accountId)
 
 const loader = await hooks.loader(async () => auth)
 if (!loader?.fetch) {

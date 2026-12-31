@@ -1,8 +1,8 @@
 // ⑤ auth.loader —— 模型请求（chat/completions、images/generations）
 //
 // 复用官方插件的请求体适配与错误映射；发包换成客户端形状（见 src/loomy/protocol.mjs）：
-//   - 本地 Loomy 客户端必须安装且在运行（loomy-native.node 签名 + 设备令牌）
-//   - 设备令牌（X-Loomy-Device-Token）与原生 mark 缺失时返回 503，让用户先打开客户端
+//   - 请求签名 mark 为纯 JS（mark-algo.mjs），设备号由插件自生成并持久化（device-id.mjs）
+//   - 设备令牌（X-Loomy-Device-Token）缺失或续期失败时返回 503，提示重新网页登录
 
 import { modelBase } from "../context.mjs"
 import {
@@ -13,17 +13,14 @@ import {
   bodyText,
 } from "../loomy/gateway.mjs"
 import { foldReasoning, prefersTagFormat, rewriteImagesToTags } from "../loomy/chat.mjs"
-import { createSignedModelRequest, chatRequestHeaders, drawRequestHeaders, observeDateHeader, clearMemoryCache } from "../loomy/protocol.mjs"
-import { ClientUnavailableError } from "../loomy/memory.mjs"
-import { MISSING_CLIENT_TEXT } from "../loomy/client.mjs"
+import { createSignedModelRequest, chatRequestHeaders, drawRequestHeaders, observeDateHeader } from "../loomy/protocol.mjs"
+import { ClientUnavailableError } from "../loomy/errors.mjs"
 import { resolveDeviceToken, clearDeviceTokenCache } from "../loomy/device-token.mjs"
 
 function clientErrorResponse(e, a) {
   const missing = e instanceof ClientUnavailableError
   const status = missing ? 503 : 502
-  const msg = missing
-    ? String(e?.message || MISSING_CLIENT_TEXT)
-    : `Loomy 原生签名失败（需要本机 Loomy 客户端在运行）：${e?.message ?? e}`
+  const msg = missing ? String(e?.message || "Loomy 凭据缺失") : `Loomy 请求签名失败：${e?.message ?? e}`
   const r = errorResponse(status, msg)
   if (a) r.headers.set("x-magpie-sign-in", "kept")
   return r
@@ -62,12 +59,10 @@ export function loaderHook() {
       }
       observeDateHeader(res)
       if (res.status === 401 || res.status === 403) {
-        clearMemoryCache()
         clearDeviceTokenCache(now?.metadata?.websiteCookie)
         return deniedStatus(res, now)
       }
       if (!res.ok) {
-        clearMemoryCache()
         const raw = await res.text().catch(() => "")
         return errorResponse(res.status, `Loomy 上游返回 ${res.status}: ${raw.slice(0, 4096) || "无错误说明"}`)
       }
@@ -129,20 +124,17 @@ export function loaderHook() {
         }
         observeDateHeader(res)
         if (res.status === 401 || res.status === 403) {
-          clearMemoryCache()
-          return deniedStatus(res, now)
+            return deniedStatus(res, now)
         }
         if (!res.ok) {
-          clearMemoryCache()
-          const raw = await res.text().catch(() => "")
+            const raw = await res.text().catch(() => "")
           const refusal = retryableRefusal(res.status, raw)
           if (refusal) return refusal
           return errorResponse(res.status, `Loomy 上游返回 ${res.status}: ${raw.slice(0, 4096) || "无错误说明"}`)
         }
         const out = await businessRefusal(res, now)
         if (out !== res && (out.status === 401 || out.status === 502)) {
-          clearMemoryCache()
-          clearDeviceTokenCache(now?.metadata?.websiteCookie)
+            clearDeviceTokenCache(now?.metadata?.websiteCookie)
         }
         return out
       },

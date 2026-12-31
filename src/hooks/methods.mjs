@@ -1,19 +1,14 @@
 // auth.methods —— 登录方法
 //
-// 1) 网页登录（默认浏览器）：点一下 → 默认浏览器打开官网登录页（微信扫码/手机验证码）→
-//    插件轮询 /api/auth/desktop/preview 自动拿到回调，换网站会话、设备令牌与 model session；
-//    用户无需复制/粘贴任何令牌。
-// 2) 从本机 Loomy 客户端导入：读运行中客户端进程内存里的 model session（需客户端运行）。
-// 3) 手动粘贴 session（14 天有效，无续期；模型请求仍需本机客户端运行以提供设备令牌）。
-//
-// 短信验证码登录入口已移除。
+// 只保留网页登录（隔离浏览器，自动完成）：起一次性隔离浏览器打开官网登录页
+// （微信扫码/手机验证码），CDP 捕获回调后换网站会话、设备令牌与 model session。
+// 从本机 Loomy 客户端导入 / 手动粘贴 / 短信验证码登录已移除（纯 JS 化后不再读客户端内存）。
 
 import { SESSION_TTL } from "../context.mjs"
-import { pastedName } from "../loomy/gateway.mjs"
-import { importFromDesktop } from "../loomy/memory.mjs"
-import { resolveLoomyInstall, loomyRunning, readDeviceId } from "../loomy/client.mjs"
+import { resolveDeviceId } from "../loomy/device-id.mjs"
 import { startWebLogin, completeWebLogin } from "../loomy/web.mjs"
 import { findBrowser, openIsolatedLogin } from "../loomy/browser.mjs"
+import { rememberDeviceToken, warmDeviceToken } from "../loomy/device-token.mjs"
 
 // 待完成的网页登录请求：state -> pending（单进程内可能并行多个登录流程）
 const pendingWebLogins = new Map()
@@ -44,7 +39,7 @@ function webAccountFromResult(out) {
       ...(out.headpic ? { headpic: out.headpic } : {}),
       websiteCookie: out.cookie,
       ...(out.deviceToken ? { deviceToken: out.deviceToken, deviceTokenExpiresAt: out.deviceTokenExpiresAt } : {}),
-      deviceId: readDeviceId() || "",
+      deviceId: resolveDeviceId(),
     },
   }
 }
@@ -84,6 +79,9 @@ function webLoginMethod() {
               })
               pendingWebLogins.delete(pendingForCallback.state)
               const out = await completeWebLogin({ pending: pendingForCallback, pasted: callbackUrl })
+              // 登录拿到的令牌立刻落盘；没拿到就后台预热，避免第一次对话等 5.8 秒设备证据
+              if (out.deviceToken) rememberDeviceToken(out.cookie, out.deviceToken, out.deviceTokenExpiresAt)
+              else warmDeviceToken({ metadata: { websiteCookie: out.cookie } })
               return webAccountFromResult(out)
             } catch (e) {
               pendingWebLogins.delete(pendingForCallback.state)
@@ -98,74 +96,6 @@ function webLoginMethod() {
   }
 }
 
-function clientImportMethod() {
-  return {
-    type: "oauth",
-    label: "从本机 Loomy 客户端导入（需已安装并登录）",
-    async authorize() {
-      // authorize() 必须立刻返回；真正干活在 callback()
-      let ok = false
-      try {
-        ok = !!resolveLoomyInstall({ fresh: true }) && loomyRunning()
-      } catch {}
-      return {
-        url: "",
-        // 不让 magpie 去打开空 url
-        opened: true,
-        method: "auto",
-        instructions: ok
-          ? "已检测到本机 Loomy 客户端，正在读取本地登录态…"
-          : "本机没找到运行中的 Loomy 客户端。请先安装并打开 Loomy 客户端并登录，再点完成（或改用网页登录）。",
-        async callback() {
-          try {
-            const acct = importFromDesktop()
-            const deviceId = readDeviceId()
-            if (!acct?.session) return { type: "failed", error: "没读到 Loomy 客户端登录态，请先在客户端里登录一次。" }
-            return {
-              type: "success",
-              refresh: "",
-              access: acct.session,
-              expires: acct.expiresAt || 0,
-              signedInAt: acct.expiresAt && acct.expiresAt > SESSION_TTL ? acct.expiresAt - SESSION_TTL : Date.now(),
-              accountId: `Loomy 客户端 ···${String(acct.userId || acct.session).slice(-4)}`,
-              uid: acct.userId || undefined,
-              source: "client",
-              metadata: { userId: acct.userId || "", deviceId: deviceId || "" },
-            }
-          } catch (e) {
-            return { type: "failed", error: String(e?.message ?? e) }
-          }
-        },
-      }
-    },
-  }
-}
-
-function manualPasteMethod() {
-  return {
-    type: "oauth",
-    label: "手动粘贴 session（Paste token）",
-    prompts: [
-      {
-        type: "text",
-        key: "session",
-        message: "session（token 头的值，14 天有效）",
-        validate: (v) => (v && v.trim() ? undefined : "必填"),
-      },
-    ],
-    authorize: async (inputs) => {
-      const session = String(inputs?.session ?? "").trim()
-      if (!session) return { type: "failed", error: "session 必填" }
-      return {
-        url: "",
-        instructions: "已取到粘贴的 session，确认即完成登录。",
-        method: "auto",
-        callback: async () => ({ type: "success", refresh: "", access: session, expires: 0, accountId: pastedName(session), source: "manual" }),
-      }
-    },
-  }
-}
-
 export function methods() {
-  return [webLoginMethod(), clientImportMethod(), manualPasteMethod()]
+  return [webLoginMethod()]
 }

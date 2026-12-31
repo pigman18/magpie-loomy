@@ -32,14 +32,13 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { workspaceBase, CLIENT_FALLBACK_VERSION } from "../context.mjs"
-import { resolveLoomyInstall } from "./client.mjs"
 
 export const CLIENT_ID = "loomy-desktop"
 export const REDIRECT_URI = "loomy-desktop://auth/callback"
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const b64url = (buf) => Buffer.from(buf).toString("base64url")
-const clientVersion = () => resolveLoomyInstall()?.version || CLIENT_FALLBACK_VERSION
+const clientVersion = () => CLIENT_FALLBACK_VERSION
 
 function baseHeaders(extra = {}) {
   return {

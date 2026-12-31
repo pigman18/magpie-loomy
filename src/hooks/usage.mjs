@@ -11,6 +11,7 @@ import {
   tokenRequest,
 } from "../loomy/gateway.mjs"
 import { beijingMidnight, totalOf } from "../loomy/quota.mjs"
+import { warmDeviceToken } from "../loomy/device-token.mjs"
 
 const POINTS_PATH = "/api/v2/points/records?pageNo=1&pageSize=1&direction=debit&granularity=chat"
 
@@ -20,6 +21,8 @@ export function usageHook() {
     try {
       a = await getAuth()
       if (a?.type !== "oauth") return { error: "not signed in", signIn: "kept" }
+      // 额度查询会被 magpie 周期性调用：顺带把设备令牌预热好（不阻塞本钩子）
+      warmDeviceToken(a)
       // Loomy 2.0 客户端的积分摘要：GET /api/workspace/auth/points-summary（Bearer + token 头即可）
       // 返回 { permanent, daily, dailyCheckIn: { status, amount, businessDate, resetsAt } }
       const r = await workspaceCall("GET", "/api/workspace/auth/points-summary", a.access)
@@ -110,6 +113,7 @@ export function checkinHook() {
   return async function checkin(getAuth) {
     const a = await getAuth()
     if (a?.type !== "oauth" || !a.access) throw new SignedOut("Loomy：未登录")
+    warmDeviceToken(a)
     let r
     try {
       r = await workspaceCall("GET", "/api/workspace/auth/points-summary", a.access)

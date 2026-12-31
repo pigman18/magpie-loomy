@@ -8,7 +8,13 @@ import {
   renewDeviceTokenViaWeb,
   pollEvidenceResult,
 } from "../src/loomy/web.mjs"
-import { resolveDeviceToken, clearDeviceTokenCache } from "../src/loomy/device-token.mjs"
+import { resolveDeviceToken, clearDeviceTokenCache, warmDeviceToken } from "../src/loomy/device-token.mjs"
+import { mkdtempSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
+// 测试不碰真实缓存（~/.config/magpie/loomy-device-token.json）
+process.env.LOOMY_DEVICE_TOKEN_FILE = join(mkdtempSync(join(tmpdir(), "loomy-token-test-")), "tokens.json")
 
 const VERIFIER = "v".repeat(43)
 const STATE = "s".repeat(43)
@@ -139,7 +145,7 @@ test("resolveDeviceToken：网页会话走 renewImpl 并缓存；失败回落 Cl
   let n = 0
   const renewImpl = async () => {
     n++
-    return { deviceToken: "v2:CACHED", expiresAt: Date.now() + 60_000 }
+    return { deviceToken: "v2:CACHED", expiresAt: Date.now() + 10 * 60_000 }
   }
   const auth = { metadata: { websiteCookie: "C1" } }
   const a = await resolveDeviceToken(auth, { renewImpl })
@@ -161,6 +167,68 @@ test("resolveDeviceToken：网页会话走 renewImpl 并缓存；失败回落 Cl
     else process.env.LOOMY_EXE = prevExe
     clearDeviceTokenCache()
   }
+})
+
+test("resolveDeviceToken：令牌落盘，宿主重启（清内存）后不再续期", async () => {
+  clearDeviceTokenCache()
+  let n = 0
+  const renewImpl = async () => {
+    n++
+    return { deviceToken: "v2:PERSISTED", expiresAt: Date.now() + 10 * 60_000 }
+  }
+  const auth = { metadata: { websiteCookie: "PERSIST-COOKIE" } }
+  assert.equal(await resolveDeviceToken(auth, { renewImpl }), "v2:PERSISTED")
+  assert.equal(n, 1)
+  // 模拟插件宿主重启：内存清空、缓存文件保留
+  clearDeviceTokenCache()
+  assert.equal(await resolveDeviceToken(auth, { renewImpl }), "v2:PERSISTED")
+  assert.equal(n, 1)
+  clearDeviceTokenCache(auth.metadata.websiteCookie)
+})
+
+test("resolveDeviceToken：临近过期先返回旧令牌，后台续期", async () => {
+  clearDeviceTokenCache()
+  let n = 0
+  const renewImpl = async () => {
+    n++
+    return { deviceToken: "v2:NEW", expiresAt: Date.now() + 25 * 60_000 }
+  }
+  const auth = { metadata: { websiteCookie: "NEAR-EXPIRY", deviceToken: "v2:OLD", deviceTokenExpiresAt: Date.now() + 2 * 60_000 } }
+  const t0 = Date.now()
+  assert.equal(await resolveDeviceToken(auth, { renewImpl }), "v2:OLD")
+  assert.ok(Date.now() - t0 < 1000, "不应等待后台续期")
+  await new Promise((r) => setTimeout(r, 20))
+  assert.equal(n, 1)
+  // 后台续期完成后，下一次请求拿到新令牌
+  assert.equal(await resolveDeviceToken(auth, { renewImpl }), "v2:NEW")
+  clearDeviceTokenCache(auth.metadata.websiteCookie)
+})
+
+test("resolveDeviceToken：已过期时同步续期", async () => {
+  clearDeviceTokenCache()
+  let n = 0
+  const renewImpl = async () => {
+    n++
+    return { deviceToken: "v2:FRESH", expiresAt: Date.now() + 25 * 60_000 }
+  }
+  const auth = { metadata: { websiteCookie: "EXPIRED", deviceToken: "v2:STALE", deviceTokenExpiresAt: Date.now() - 1000 } }
+  assert.equal(await resolveDeviceToken(auth, { renewImpl }), "v2:FRESH")
+  assert.equal(n, 1)
+  clearDeviceTokenCache(auth.metadata.websiteCookie)
+})
+
+test("warmDeviceToken：续期失败后进入退避，不会每次调用都重开浏览器", async () => {
+  clearDeviceTokenCache()
+  let n = 0
+  const renewImpl = async () => {
+    n++
+    throw new Error("evidence boom")
+  }
+  const auth = { metadata: { websiteCookie: "BACKOFF-COOKIE" } }
+  assert.equal(await warmDeviceToken(auth, { renewImpl }), false)
+  assert.equal(await warmDeviceToken(auth, { renewImpl }), false)
+  assert.equal(n, 1)
+  clearDeviceTokenCache(auth.metadata.websiteCookie)
 })
 
 test("pollEvidenceResult：终态立即返回", async () => {
