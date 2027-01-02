@@ -18,17 +18,13 @@
   .proto-tag { max-width: 660px; margin: 0 auto 10px; color: var(--muted); font-size: 12px; }
   .proto-tag b { color: var(--fg); font-size: 13px; font-weight: 600; }
   .panel { max-width: 660px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-  .panel-head { display: flex; align-items: baseline; gap: 8px; padding: 10px 14px 8px; }
-  .panel-head .label { font-size: 14px; font-weight: 600; }
-  .panel-head .note { font-size: 12px; color: var(--muted); }
-  .body { padding: 0 12px 12px; }
+  .body { padding: 10px 12px 10px; }
 
   .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 2px 8px; }
   .sum { font-size: 13px; color: var(--muted); }
   .sum b { color: var(--fg); font-weight: 600; }
   .btn { font: inherit; font-size: 13px; line-height: 1; padding: 6px 11px; border-radius: 7px; cursor: pointer; border: 1px solid var(--line); background: var(--btn); color: var(--fg); }
   .btn:hover { border-color: var(--accent); }
-  .btn.on { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
   .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: transparent; font-weight: 600; }
   .bar .acts { display: inline-flex; gap: 6px; align-items: center; }
 
@@ -50,19 +46,16 @@
   .linkbtn { font: inherit; font-size: 13px; color: var(--accent); background: none; border: 0; cursor: pointer; padding: 2px 4px; border-radius: 5px; }
   .linkbtn:hover { background: rgba(111,140,255,.12); }
   .linkbtn:disabled { color: var(--faint); cursor: default; background: none; }
-  .foot { margin: 8px 2px 0; font-size: 12px; color: var(--muted); }
 </style>
 </head>
 <body>
-  <p class="proto-tag"><b>方案 V4 · 极简表格 + 一键签到</b> —— 最省空间：表头 + 4 行，账号/状态/每日/永久/操作对齐成列；右上角「一键签到（N）」依次处理所有未签到账号。整块约 210px 高。</p>
+  <p class="proto-tag"><b>方案 V4 · 极简表格 + 一键签到</b> —— 最省空间：4 行对齐成列（账号/状态/每日/永久/操作），右上角「一键签到（N）」依次处理所有未签到账号；无标题头、无页脚、无筛选按钮。整块约 170px 高。</p>
   <section class="panel">
-    <div class="panel-head"><span class="label">Loomy 签到</span><span class="note">@pigman18/magpie-loomy</span></div>
     <div class="body">
       <div class="bar">
         <span class="sum">今日已签到 <b>1</b>/4</span>
         <span class="acts">
           <button class="btn primary" type="button">一键签到（3）</button>
-          <button class="btn on" type="button">只看未签到（3）</button>
           <button class="btn" type="button">刷新</button>
         </span>
       </div>
@@ -101,7 +94,6 @@
           </tr>
         </tbody>
       </table>
-      <p class="foot">「一键签到」依次处理所有未签到账号；遇到人机验证的账号会弹出独立验证窗口，完成后自动签到并关闭窗口。</p>
     </div>
   </section>
 </body>
