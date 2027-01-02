@@ -7,23 +7,17 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header class="top">
-  <div class="titles">
-    <h1>Loomy 签到</h1>
-    <p class="sub">每日赠送积分签到 · 各账号实时状态（本机，凭据不出现在页面）</p>
-  </div>
-  <div class="actions">
-    <button id="only-unclaimed" type="button" class="btn" aria-pressed="false" title="只显示今日还没有签到的账号">只看未签到</button>
+<header class="bar">
+  <span id="summary" class="sum">今日已签到 —/—</span>
+  <span class="acts">
+    <button id="batch" type="button" class="btn primary">一键签到</button>
     <button id="refresh" type="button" class="btn">刷新</button>
-  </div>
+  </span>
 </header>
-<p id="global-error" class="banner error" hidden></p>
-<main id="accounts" aria-live="polite">
+<p id="notice" class="notice" role="status" hidden></p>
+<main id="main">
   <p class="loading">正在读取账号与签到状态…</p>
 </main>
-<footer class="foot">
-  <span>签到状态来自 Loomy 工作区接口；需要人机验证时会在独立的浏览器窗口里完成极验验证。</span>
-</footer>
 <script src="/app.js"></script>
 </body>
 </html>

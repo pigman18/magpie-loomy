@@ -5,7 +5,7 @@
 **在 magpie 里完成每日签到与人机验证：供应商编辑器内嵌「Loomy 签到」面板 + 用量卡按钮**
 
 - 入口（左侧栏**没有**页签）：
-  - `package.json` 的 `magpie.panels` 声明 `{slot: "provider", file: "page/panel.html", title/titles}`：magpie 0.1.8257 只把 provider 槽位面板注入「提供该 provider 的插件」对应的供应商编辑弹窗（位置在「高级」之前）。`page/panel.html` 是带路页（`_magpie/bridge.js` + `boot.js`），设 `window.__LOOMY_PANEL__` 后跳到本地服务的 `?panel=1` 内嵌模式（透明底、隐藏页头页脚、紧凑卡片、默认开启「只看未签到」），并按 magpie `pluginpages.js` 协议用 `{magpie:1, method:"size", params:{height}}` 回报高度。面板里是各 Loomy 账号的今日签到状态与「立即签到」按钮，需要验证时弹隔离验证窗口。
+  - `package.json` 的 `magpie.panels` 声明 `{slot: "provider", file: "page/panel.html", title/titles}`：magpie 0.1.8257 只把 provider 槽位面板注入「提供该 provider 的插件」对应的供应商编辑弹窗（位置在「高级」之前）。`page/panel.html` 是带路页（`_magpie/bridge.js` + `boot.js`），在 `await magpie.ready` 之后按 bridge 给 `<html>` 加的 `data-magpie-panel` 判断面板并跳到本地服务 `?panel=1`（透明底、无内边距），按 magpie `pluginpages.js` 协议用 `{magpie:1, method:"size", params:{height}}` 回报高度；面板界面见下方 V4 极简表格条目。
   - **不声明 `magpie.page` / `magpie.actions`**：左侧栏不再出现「Loomy 签到」页签（`magpie.actions` 依赖 page，一并移除；`page/index.html`、`page/icon.svg` 已删除）。本地服务仍由宿主加载 `LoomyCheckinPageService` 启动（默认 `127.0.0.1:3488`，插件选项 `port` 可改）。
   - 用量卡「去验证签到」按钮：`auth.usage` 在 `input.magpie.cardActions` 为真且今日未签到时返回顶层 `actions: [{id:"checkin-verify", label:"Verify & check in", labels:{zh:"去验证签到"}}]`，`auth.action` 点击后经 `src/page/host-state.mjs` 共享的运行中服务（`checkinByAuth`，按 access/uid 匹配账号）走同一套签到/验证窗口流程；按钮显示在用量页 Loomy 卡片/菜单栏面板，不在供应商编辑弹窗的「立即签到」菜单里。
   - 已知边界：magpie 内置「立即签到 → 选账号」菜单的列表由 `CheckinAccounts` 生成（不含今日签到状态），插件无法过滤；且对非 recheck 插件当天记录为 `captcha` 后，内置「立即签到」只重放旧文案、不再调用 `auth.checkin`。

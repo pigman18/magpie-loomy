@@ -17,6 +17,21 @@ test("页面服务函数：非 magpie 宿主（OpenCode，无 input.magpie）不
   assert.deepEqual(await mod.LoomyCheckinPageService({ directory: "x" }, { port: 1 }), {})
 })
 
+test("界面 V4：极简表格 + 一键签到（无只看未签到、无标题头、无页脚）", async () => {
+  const read = (p) => import("node:fs/promises").then((fs) => fs.readFile(new URL(p, import.meta.url), "utf8"))
+  const html = await read("../src/page/ui/index.html")
+  const app = await read("../src/page/ui/app.js")
+  assert.match(html, /id="batch"/)
+  assert.match(html, /一键签到/)
+  assert.match(app, /一键签到/)
+  assert.match(app, /doBatch/)
+  assert.doesNotMatch(html + app, /只看未签到/)
+  assert.doesNotMatch(html, /<h1/i)
+  assert.doesNotMatch(html, /class="foot"/)
+  assert.match(app, /col-daily/)
+  assert.match(app, /col-perm/)
+})
+
 test("package.json：不声明 magpie.page/actions（隐藏左侧栏页签），只保留 provider 面板；默认端口与 boot 一致", async () => {
   const pkg = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("../package.json", import.meta.url), "utf8"))
   assert.equal(pkg.magpie.page, undefined, "不声明 magpie.page 才不会在左侧栏出现页签")
