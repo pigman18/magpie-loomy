@@ -4,10 +4,53 @@ import * as mod from "../index.mjs"
 
 const { LoomyAuthPlugin, _internal } = mod
 
-test("入口：只导出一个插件函数和 _internal", () => {
+test("入口：导出供应商插件函数 + 页面服务函数 + _internal（不能有会遮蔽钩子的 default.server）", () => {
   const fnExports = Object.entries(mod).filter(([, v]) => typeof v === "function").map(([k]) => k)
-  assert.deepEqual(fnExports, ["LoomyAuthPlugin"])
+  assert.deepEqual(fnExports, ["LoomyAuthPlugin", "LoomyCheckinPageService"])
   assert.equal(typeof _internal, "object")
+  // magpie host.js：default 导出带 server/id/tui 时只认 default.server，其它导出全被忽略
+  assert.ok(!(mod.default && typeof mod.default === "object" && ("server" in mod.default || "id" in mod.default || "tui" in mod.default)))
+})
+
+test("页面服务函数：非 magpie 宿主（OpenCode，无 input.magpie）不启动服务，返回 {}", async () => {
+  assert.deepEqual(await mod.LoomyCheckinPageService(undefined, undefined), {})
+  assert.deepEqual(await mod.LoomyCheckinPageService({ directory: "x" }, { port: 1 }), {})
+})
+
+test("package.json：不声明 magpie.page/actions（隐藏左侧栏页签），只保留 provider 面板；默认端口与 boot 一致", async () => {
+  const pkg = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("../package.json", import.meta.url), "utf8"))
+  assert.equal(pkg.magpie.page, undefined, "不声明 magpie.page 才不会在左侧栏出现页签")
+  assert.equal(pkg.magpie.actions, undefined)
+  assert.equal(pkg.magpie.panels[0].slot, "provider")
+  assert.equal(pkg.magpie.panels[0].file, "page/panel.html")
+  assert.equal(pkg.magpie.options.port, 3488)
+  assert.ok(pkg.files.includes("page"))
+  const boot = await (await import("node:fs/promises")).readFile(new URL("../page/boot.js", import.meta.url), "utf8")
+  assert.match(boot, /DEFAULT_PORT = 3488/)
+})
+
+test("boot.js：缺少 #title/#retry/#address 等可选元素时不抛错（panel.html 只有 #said）", async () => {
+  const boot = await (await import("node:fs/promises")).readFile(new URL("../page/boot.js", import.meta.url), "utf8")
+  assert.doesNotMatch(boot, /document\.getElementById\("title"\)\.textContent\s*=/)
+  assert.match(boot, /if \(titleEl\) titleEl\.textContent =/)
+  assert.match(boot, /if \(said\) said\.textContent =/)
+  assert.match(boot, /if \(retry\) \{/)
+  assert.match(boot, /\.catch\(/)
+})
+
+test("供应商编辑器面板（magpie.panels provider 槽位）：带路页 + panel=1 + 高度回报桥协议", async () => {
+  const read = (p) => import("node:fs/promises").then((fs) => fs.readFile(new URL(p, import.meta.url), "utf8"))
+  const panel = await read("../page/panel.html")
+  assert.match(panel, /_magpie\/bridge\.js/)
+  assert.match(panel, /boot\.js/)
+  assert.match(panel, /window\.__LOOMY_PANEL__ = true/)
+  const boot = await read("../page/boot.js")
+  assert.match(boot, /__LOOMY_PANEL__/)
+  assert.match(boot, /data-magpie-panel/)
+  assert.match(boot, /query\.set\("panel", "1"\)/)
+  const app = await read("../src/page/ui/app.js")
+  assert.match(app, /method: "size"/)
+  assert.match(app, /params: \{ height \}/)
 })
 
 test("钩子齐全 + 静态模型表非空 + 图标是 PNG data URI", async () => {

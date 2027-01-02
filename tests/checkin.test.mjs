@@ -55,17 +55,20 @@ test("checkin：claimed → 返回 done 且不再 POST", async () => {
   }
 })
 
-test("checkin：需要人机验证 → failed 并说明", async () => {
+test("checkin：需要人机验证 → 官方 captcha 结果并指引「Loomy 签到」面板", async () => {
   const restore = mockFetch(async (url) => {
     if (String(url).endsWith("/api/workspace/auth/points-summary")) {
       return json({ success: true, data: { permanent: 0, daily: 0, dailyCheckIn: { status: "available", amount: 5000, businessDate: "2026-12-24" } } })
     }
-    return json({ success: false, code: "FREE_REWARD_VERIFICATION_REQUIRED", error: "需要验证", verificationId: "v1", captchaId: "c1" }, 403)
+    // 2027-01-02 实测响应：HTTP 409，顶层带 verificationId/captchaId/expiresAt
+    return json({ success: false, code: "FREE_REWARD_VERIFICATION_REQUIRED", error: "请完成安全验证后领取奖励", verificationId: "v1", captchaId: "c1", expiresAt: 1798892503171 }, 409)
   })
   try {
     const out = await checkinHook()(async () => auth)
-    assert.equal(out.outcome, "failed")
+    assert.equal(out.outcome, "captcha")
     assert.match(out.message, /安全验证/)
+    assert.match(out.message, /Loomy 签到/)
+    assert.ok(out.message.length <= 300, "message 要满足 magpie 的 300 字上限")
   } finally {
     restore()
   }

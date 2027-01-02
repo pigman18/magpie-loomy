@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loomy 签到安全验证</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; color: #1f2328; background: #f6f7f9; }
+  main { max-width: 440px; margin: 0 auto; padding: 22px 18px; }
+  h1 { font-size: 17px; margin: 0 0 4px; }
+  .sub { font-size: 13px; color: #66707a; margin: 0 0 14px; }
+  #status { font-size: 15px; margin: 8px 0 16px; min-height: 24px; }
+  #status.ok { color: #1a7f37; }
+  #status.err { color: #c62828; }
+  #captcha { min-height: 300px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Loomy 签到 · 安全验证</h1>
+  <p class="sub">这是 Loomy 要求的安全验证（与 Loomy 客户端签到时相同）。完成后会自动签到，成功后本窗口将自动关闭。</p>
+  <div id="status" role="status">正在加载安全验证…</div>
+  <div id="captcha"></div>
+</main>
+<script src="https://static.geetest.com/v4/gt4.js"></script>
+<script>
+(() => {
+  // 服务端把一次性会话配置注入在这里：{ token, captchaId }
+  const cfg = __CONFIG__
+  const statusEl = document.getElementById("status")
+  const say = (text, tone) => {
+    statusEl.textContent = text
+    statusEl.className = tone || ""
+  }
+  let done = false
+  let submitting = false
+  const post = async (materials) => {
+    say("验证完成，正在提交签到…")
+    try {
+      const r = await fetch("/api/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token: cfg.token, materials }),
+      })
+      const j = await r.json().catch(() => null)
+      if (j && j.ok) {
+        done = true
+        say(j.message || "签到成功", "ok")
+        setTimeout(() => window.close(), 1200)
+      } else {
+        submitting = false
+        say((j && j.error) || "签到失败。请回到 magpie「供应商 → 讯飞 Loomy」的「Loomy 签到」面板重试。", "err")
+      }
+    } catch (e) {
+      submitting = false
+      say("提交安全验证失败：" + (e && e.message ? e.message : e) + "。请回到签到页重试。", "err")
+    }
+  }
+  if (typeof window.initGeetest4 !== "function") {
+    say("安全验证组件加载失败（无法访问 static.geetest.com），请检查网络后回到签到页重新点击签到。", "err")
+    return
+  }
+  try {
+    // 与 Loomy 2.0.2 客户端 createCaptchaWindow 相同的参数（product: "bind", language: "zho", https: true）
+    window.initGeetest4(
+      { captchaId: cfg.captchaId, product: "bind", language: "zho", https: true, apiServers: ["gcaptcha4.geetest.com"] },
+      (captcha) => {
+        captcha.onReady(() => {
+          say("请完成下方的安全验证")
+          captcha.showCaptcha()
+        })
+        captcha.onSuccess(() => {
+          if (done || submitting) return
+          submitting = true
+          const v = captcha.getValidate() || {}
+          post({
+            lot_number: v.lot_number,
+            captcha_output: v.captcha_output,
+            pass_token: v.pass_token,
+            gen_time: String(v.gen_time),
+          })
+        })
+        captcha.onError(() => {
+          if (!done && !submitting) say("安全验证加载失败。请关闭本窗口，回到签到页重新点击签到。", "err")
+        })
+        captcha.onClose(() => {
+          if (!done && !submitting) say("安全验证窗口已关闭。请回到签到页重新点击签到。", "err")
+        })
+        captcha.appendTo("#captcha")
+      },
+    )
+  } catch (e) {
+    say("安全验证初始化失败：" + (e && e.message ? e.message : e) + "。请关闭本窗口，回到签到页重新点击签到。", "err")
+  }
+})()
+</script>
+</body>
+</html>

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.4.0 — 2027-01-02/03
+
+**在 magpie 里完成每日签到与人机验证：供应商编辑器内嵌「Loomy 签到」面板 + 用量卡按钮**
+
+- 入口（左侧栏**没有**页签）：
+  - `package.json` 的 `magpie.panels` 声明 `{slot: "provider", file: "page/panel.html", title/titles}`：magpie 0.1.8257 只把 provider 槽位面板注入「提供该 provider 的插件」对应的供应商编辑弹窗（位置在「高级」之前）。`page/panel.html` 是带路页（`_magpie/bridge.js` + `boot.js`），设 `window.__LOOMY_PANEL__` 后跳到本地服务的 `?panel=1` 内嵌模式（透明底、隐藏页头页脚、紧凑卡片、默认开启「只看未签到」），并按 magpie `pluginpages.js` 协议用 `{magpie:1, method:"size", params:{height}}` 回报高度。面板里是各 Loomy 账号的今日签到状态与「立即签到」按钮，需要验证时弹隔离验证窗口。
+  - **不声明 `magpie.page` / `magpie.actions`**：左侧栏不再出现「Loomy 签到」页签（`magpie.actions` 依赖 page，一并移除；`page/index.html`、`page/icon.svg` 已删除）。本地服务仍由宿主加载 `LoomyCheckinPageService` 启动（默认 `127.0.0.1:3488`，插件选项 `port` 可改）。
+  - 用量卡「去验证签到」按钮：`auth.usage` 在 `input.magpie.cardActions` 为真且今日未签到时返回顶层 `actions: [{id:"checkin-verify", label:"Verify & check in", labels:{zh:"去验证签到"}}]`，`auth.action` 点击后经 `src/page/host-state.mjs` 共享的运行中服务（`checkinByAuth`，按 access/uid 匹配账号）走同一套签到/验证窗口流程；按钮显示在用量页 Loomy 卡片/菜单栏面板，不在供应商编辑弹窗的「立即签到」菜单里。
+  - 已知边界：magpie 内置「立即签到 → 选账号」菜单的列表由 `CheckinAccounts` 生成（不含今日签到状态），插件无法过滤；且对非 recheck 插件当天记录为 `captcha` 后，内置「立即签到」只重放旧文案、不再调用 `auth.checkin`。
+- 签到与人机验证：
+  - `src/page/server.mjs` 本地服务：`/api/accounts`（实时 `points-summary` + magpie 签到记录，不返回凭据）、`/api/checkin`、`/api/session`、`/api/reopen`、`/api/verify`；前四个需页面注入口令 `x-loomy-checkin-key`，`/api/verify` 用一次性会话 token 且只接受自身来源；并发重复提交只处理一次（`verifying` 状态锁），状态页 HTML 转义，凭据只在宿主进程读取。
+  - `POST daily-check-in` 遇 `FREE_REWARD_VERIFICATION_REQUIRED {verificationId, captchaId, expiresAt}`（2027-01-02 实测 HTTP 409 顶层字段）→ 一次性隔离 Chromium 小窗打开 `/verify?t=<token>` → 极验 GeeTest v4 `initGeetest4({captchaId, product:"bind", language:"zho", https:true, apiServers:["gcaptcha4.geetest.com"]})`（同 Loomy 2.0.2 客户端 `createCaptchaWindow`）→ `POST /api/workspace/points/reward-verification/verify` → 带 `X-Loomy-Reward-Verification: <verificationId>` 重试 `daily-check-in` → 成功后自动关窗。验证页 CSP 需放行备用 CDN `static.geevisit.com`（只放行 `geetest.com` 时卡在“正在加载”）；无头浏览器里极验不完成加载。
+  - `auth.checkin` 遇人机验证返回 magpie 官方 `captcha` 结果类型（不再返回 `failed`），提示到「供应商 → 讯飞 Loomy」的「Loomy 签到」面板完成验证。
+  - 新增 `src/loomy/points.mjs`：`points-summary` / `daily-check-in` / `reward-verification/verify`、挑战字段解析（含秒级 expiresAt、details 嵌套）与极验材料校验的共享实现。
+- 修复：
+  - `boot.js` 容忍页面缺少可选元素：`panel.html` 只有 `#said`，旧代码写 `document.getElementById("title").textContent` 抛错，面板一直停在「正在连接本地签到服务…」（2027-01-03 实测复现并修复，另加顶层 `.catch` 显示错误）。
+  - 宿主重启交接时端口被旧进程短暂占用（`EADDRINUSE`）：`LoomyCheckinPageService` 不阻塞插件加载（立即返回 `{}`），转后台每 2 秒重试绑定最多 60 次；生产日志实测 2027-01-03 00:01 `bound port 3488 after retry #4`。
+- 实测：
+  - 模拟 magpie 面板宿主全链路（`sandbox="allow-scripts"` iframe + 真实 `pagebridge.js` 的 hello / options.get + `boot.js` 跳转）：面板进入本地服务 `?panel=1`，回报 size 消息并由父窗口设高（今日均签到时 78px；4 个账号卡片时 826px）。
+  - 2027-01-02 真实签到：用 `src/page/server.mjs` 实例 + 有界面 Edge 完成极验，「豪猪不是猪」+2000（`points-summary` 变 `claimed`、`daily: 2000`）；20:53 运行中的 magpie 宿主日志 `checkin verified for loomy / loomy#0bdug9: +2000`；20:50 宿主把需要验证的账号记为 `outcome: "captcha"`。
+  - 未实测：修复后的面板在真实 magpie 窗口里点「立即签到」→ 真实验证窗口（与本地服务同一套流程，待下次有未签到账号时确认）。
+
 ## 0.3.3 — 2026-12-29
 
 **去除运行时对 Loomy 本地文件/客户端的依赖（浏览器登录与设备证据保留）**

@@ -3,9 +3,11 @@
 import { PROVIDER, ICON_DATA } from "./context.mjs"
 import { methods } from "./hooks/methods.mjs"
 import { loaderHook } from "./hooks/loader.mjs"
-import { usageHook, checkinHook } from "./hooks/usage.mjs"
+import { usageHook, checkinHook, actionHook } from "./hooks/usage.mjs"
 
-export function authHooks() {
+export function authHooks(input) {
+  // magpie 0.1.8257+ 在 input.magpie.cardActions 声明支持用量卡按钮（auth.usage 的 actions + auth.action）
+  const cardActions = input?.magpie?.cardActions === true
   return {
     provider: PROVIDER,
     // 与 package.json 的 magpie.icon 保持一致
@@ -15,7 +17,8 @@ export function authHooks() {
     maxConcurrency: 2,
     methods: methods(),
     loader: loaderHook(),
-    usage: usageHook(),
+    usage: usageHook({ cardActions }),
     checkin: checkinHook(),
+    action: actionHook(),
   }
 }
