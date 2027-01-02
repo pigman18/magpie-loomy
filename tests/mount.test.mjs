@@ -71,6 +71,23 @@ test("供应商编辑器面板（magpie.panels provider 槽位）：带路页 + 
   assert.match(app, /params: \{ height \}/)
 })
 
+test("主题跟随 magpie：boot 把 hello 的 tokens 带进 URL（t=），app 写成 --magpie-* 并监听 theme 事件；面板用卡片色铺底并留内边距", async () => {
+  const read = (p) => import("node:fs/promises").then((fs) => fs.readFile(new URL(p, import.meta.url), "utf8"))
+  const boot = await read("../page/boot.js")
+  assert.match(boot, /current\.tokens/)
+  assert.match(boot, /query\.set\("t"/)
+  const app = await read("../src/page/ui/app.js")
+  assert.match(app, /params\.get\("t"\)/)
+  assert.match(app, /"--magpie-" \+ k/)
+  assert.match(app, /m\.event !== "theme"/)
+  assert.match(app, /ev\.source !== window\.parent/)
+  const css = await read("../src/page/ui/style.css")
+  assert.match(css, /--bg: var\(--magpie-bg, var\(--own-bg\)\)/)
+  assert.match(css, /--card: var\(--magpie-card, var\(--own-card\)\)/)
+  // 面板模式不再靠透明 iframe（真实 magpie 的 WebView 会露白），改为铺 --card 并保留内边距
+  assert.match(css, /html\[data-panel\] body \{ background: var\(--card\); padding: 10px 12px 12px; \}/)
+})
+
 test("钩子齐全 + 静态模型表非空 + 图标是 PNG data URI", async () => {
   const p = await LoomyAuthPlugin()
   assert.equal(typeof p.config, "function")

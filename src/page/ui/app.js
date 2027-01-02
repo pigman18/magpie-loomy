@@ -3,7 +3,28 @@
 (() => {
   const KEY = document.querySelector('meta[name="loomy-checkin-key"]')?.content || ""
   const params = new URLSearchParams(location.search)
-  if (params.get("theme") === "dark") document.documentElement.dataset.theme = "dark"
+  // 主题：boot.js 把 magpie hello 的主题（dark + tokens）带在 URL 里（t=JSON），写成 --magpie-* 变量让样式跟随；
+  // 并监听父窗口的 theme 事件——bridge 导航前已应答过 hello，magpie 切主题时会向本 iframe 推 theme。
+  function applyTheme(t) {
+    if (!t) return
+    document.documentElement.dataset.theme = t.dark ? "dark" : "light"
+    const tokens = t.tokens && typeof t.tokens === "object" ? t.tokens : {}
+    for (const [k, v] of Object.entries(tokens)) {
+      if (typeof v === "string" && v) document.documentElement.style.setProperty("--magpie-" + k, v)
+    }
+  }
+  let bootTokens = null
+  try {
+    bootTokens = JSON.parse(params.get("t") || "null")
+  } catch {}
+  applyTheme({ dark: params.get("theme") === "dark", tokens: bootTokens })
+  window.addEventListener("message", (ev) => {
+    if (ev.source !== window.parent) return
+    const m = ev.data
+    if (!m || m.magpie !== 1 || m.event !== "theme" || !m.data) return
+    applyTheme(m.data)
+    reportSize()
+  })
   // panel=1：内嵌在供应商编辑器里（magpie.panels provider 槽位）。透明底、贴边、向父窗口回报高度。
   const isPanel = params.get("panel") === "1"
   if (isPanel) document.documentElement.dataset.panel = "1"

@@ -47,11 +47,13 @@
     if (retry) retry.textContent = text.retry
   }
 
+  let tokens = null
   try {
     const current = await window.magpie?.ready
     if (current) {
       theme = current.dark ? "dark" : "light"
       lang = current.lang || lang
+      if (current.tokens && typeof current.tokens === "object") tokens = current.tokens
     }
   } catch {
     // 没有桥接（比如直接在浏览器里打开）也照样能连。
@@ -81,6 +83,8 @@
   query.set("lang", lang)
   query.set("embedded", "1")
   if (isPanel) query.set("panel", "1")
+  // magpie 主题色板（hello 的 tokens）带给本地服务页面，界面才能跟随 magpie 的明暗主题与配色
+  if (tokens) query.set("t", JSON.stringify(tokens))
   // 每次打开换一个地址，浏览器不会拿缓存里的旧文档（旧口令）。
   query.set("_", String(Date.now()))
 

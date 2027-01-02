@@ -1,33 +1,50 @@
-/* V4 极简表格 + 一键签到（docs/原型图/V4-极简表格.html 的落地样式） */
+/* V4 极简表格 + 一键签到（docs/原型图/V4-极简表格.html 的落地样式）
+   颜色优先跟随 magpie 主题：boot.js 把 hello 的主题 tokens 带进 URL（t=），app.js 写成 --magpie-* 变量，
+   CSS 用 var(--magpie-*, 自带调色板回退)，并监听父窗口 theme 事件实时切换；独立浏览器打开时用自带调色板。 */
 :root {
   color-scheme: light;
-  --bg: #f6f7f9;
-  --fg: #1f2328;
-  --muted: #5c6670;
-  --faint: #7c858f;
-  --line: #dfe3e8;
-  --accent: #3b5bdb;
-  --accent-fg: #ffffff;
-  --ok: #1a7f37;
-  --warn: #8a5a00;
-  --err: #c62828;
-  --btn: #ffffff;
-  --hover: #f0f2f5;
+  --own-bg: #f6f7f9;
+  --own-card: #ffffff;
+  --own-fg: #1f2328;
+  --own-muted: #5c6670;
+  --own-faint: #7c858f;
+  --own-line: #dfe3e8;
+  --own-accent: #3b5bdb;
+  --own-accent-fg: #ffffff;
+  --own-ok: #1a7f37;
+  --own-warn: #8a5a00;
+  --own-err: #c62828;
+  --own-btn: #ffffff;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #181a1d;
-  --fg: #e8eaed;
-  --muted: #98a1ab;
-  --faint: #7c858f;
-  --line: #343840;
-  --accent: #6f8cff;
-  --accent-fg: #0f1320;
-  --ok: #5fd38d;
-  --warn: #f0c36a;
-  --err: #ff8a80;
-  --btn: #2c3038;
-  --hover: #2b2f37;
+  --own-bg: #181a1d;
+  --own-card: #22252a;
+  --own-fg: #e8eaed;
+  --own-muted: #98a1ab;
+  --own-faint: #7c858f;
+  --own-line: #343840;
+  --own-accent: #6f8cff;
+  --own-accent-fg: #0f1320;
+  --own-ok: #5fd38d;
+  --own-warn: #f0c36a;
+  --own-err: #ff8a80;
+  --own-btn: #2c3038;
+}
+:root {
+  --bg: var(--magpie-bg, var(--own-bg));
+  --card: var(--magpie-card, var(--own-card));
+  --fg: var(--magpie-fg, var(--own-fg));
+  --muted: var(--magpie-muted, var(--own-muted));
+  --faint: var(--magpie-faint, var(--own-faint));
+  --line: var(--magpie-line, var(--own-line));
+  --accent: var(--magpie-accent, var(--own-accent));
+  --accent-fg: var(--magpie-accent-fg, var(--own-accent-fg));
+  --ok: var(--magpie-green, var(--own-ok));
+  --warn: var(--magpie-amber, var(--own-warn));
+  --err: var(--magpie-red, var(--own-err));
+  --btn: var(--magpie-pane, var(--own-btn));
+  --hover: color-mix(in srgb, var(--fg) 6%, transparent);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -38,10 +55,10 @@ body {
   font: 14px/1.5 "Segoe UI Variable", "Segoe UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
 }
 main { max-width: 860px; margin: 0 auto; }
-/* 面板模式（供应商编辑器内嵌 iframe）：透明底、贴边，高度由 size 消息回报给 magpie */
-/* 面板卡片提供底色（bridge 文档）：html/body 都透明；color-scheme 置 normal 避免 UA 画不透明深色画布 */
-:root[data-panel] { color-scheme: normal; background: transparent; }
-html[data-panel] body { background: transparent; padding: 0; }
+/* 面板模式（供应商编辑器内嵌 iframe）：铺 magpie 的卡片色（与 .plugin-panel-body 的 --card 一致），
+   留出与原型一致的内边距；高度由 size 消息回报给 magpie。
+   注：不能靠 html/body 透明——真实 magpie 的 WebView 里透明 iframe 会露出白底（2027-01-03 实测）。 */
+html[data-panel] body { background: var(--card); padding: 10px 12px 12px; }
 html[data-panel] main { max-width: none; }
 
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 0 8px; }
