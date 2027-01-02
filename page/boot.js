@@ -7,7 +7,6 @@
 // （2027-01-03 实测：直接写 document.getElementById("title").textContent 抛错，面板卡在“正在连接…”）。
 (async () => {
   const DEFAULT_PORT = 3488
-  const isPanel = window.__LOOMY_PANEL__ === true || document.documentElement.hasAttribute("data-magpie-panel")
   const words = {
     en: {
       title: "Loomy Check-in",
@@ -65,6 +64,12 @@
   } catch {
     // 用默认端口。
   }
+
+  // 面板身份以 bridge 为准：magpie 页面 CSP（script-src 只放行自身文件，无 unsafe-inline）会拦掉内联脚本，
+  // panel.html 里设的 __LOOMY_PANEL__ 在真实 magpie 里不执行；bridge 是在 hello 回答后（ready 兑现时）才给
+  // <html> 加上 data-magpie-panel 的——所以必须在 await ready 之后再判断。
+  // （2027-01-03 实测：在 ready 之前判断导致 isPanel=false：没带 panel=1，界面不紧凑，也不回报高度，框卡在默认小高度。）
+  const isPanel = document.documentElement.hasAttribute("data-magpie-panel") || window.__LOOMY_PANEL__ === true
 
   // 只支持本机桌面窗口：直接导航到 127.0.0.1 上的服务。
   // （magpie web 远程访问时 magpie.service 指向代理地址，本服务只认 127.0.0.1 的 Host/Origin，未支持。）

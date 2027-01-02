@@ -43,11 +43,14 @@ test("供应商编辑器面板（magpie.panels provider 槽位）：带路页 + 
   const panel = await read("../page/panel.html")
   assert.match(panel, /_magpie\/bridge\.js/)
   assert.match(panel, /boot\.js/)
-  assert.match(panel, /window\.__LOOMY_PANEL__ = true/)
+  // magpie 页面 CSP 不放行内联脚本：panel.html 不能靠内联脚本打标记，面板身份只能来自 bridge 的 data-magpie-panel
+  assert.doesNotMatch(panel, /<script>[^<]*__LOOMY_PANEL__/)
   const boot = await read("../page/boot.js")
-  assert.match(boot, /__LOOMY_PANEL__/)
   assert.match(boot, /data-magpie-panel/)
   assert.match(boot, /query\.set\("panel", "1"\)/)
+  // 必须在 await magpie.ready 之后再判断面板身份（bridge 在 hello 回答时才给 html 加 data-magpie-panel）
+  assert.ok(boot.indexOf("await window.magpie?.ready") > 0)
+  assert.ok(boot.indexOf('hasAttribute("data-magpie-panel")') > boot.indexOf("await window.magpie?.ready"), "isPanel 要在 ready 之后判断")
   const app = await read("../src/page/ui/app.js")
   assert.match(app, /method: "size"/)
   assert.match(app, /params: \{ height \}/)
