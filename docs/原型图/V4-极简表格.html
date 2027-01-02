@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>原型 V4 · 极简表格</title>
+<title>原型 V4 · 极简表格 + 一键签到</title>
 <style>
   :root {
     --bg: #181a1d; --panel: #22252a; --line: #343840; --fg: #e8eaed; --muted: #98a1ab; --faint: #7c858f;
@@ -29,6 +29,8 @@
   .btn { font: inherit; font-size: 13px; line-height: 1; padding: 6px 11px; border-radius: 7px; cursor: pointer; border: 1px solid var(--line); background: var(--btn); color: var(--fg); }
   .btn:hover { border-color: var(--accent); }
   .btn.on { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+  .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: transparent; font-weight: 600; }
+  .bar .acts { display: inline-flex; gap: 6px; align-items: center; }
 
   table { width: 100%; border-collapse: collapse; }
   thead th { text-align: left; font-size: 12px; font-weight: 500; color: var(--faint); padding: 4px 8px 6px; border-bottom: 1px solid var(--line); }
@@ -52,13 +54,14 @@
 </style>
 </head>
 <body>
-  <p class="proto-tag"><b>方案 V4 · 极简表格</b> —— 最省空间：表头 + 4 行，账号/状态/每日/永久/操作对齐成列，整块约 210px 高。</p>
+  <p class="proto-tag"><b>方案 V4 · 极简表格 + 一键签到</b> —— 最省空间：表头 + 4 行，账号/状态/每日/永久/操作对齐成列；右上角「一键签到（N）」依次处理所有未签到账号。整块约 210px 高。</p>
   <section class="panel">
     <div class="panel-head"><span class="label">Loomy 签到</span><span class="note">@pigman18/magpie-loomy</span></div>
     <div class="body">
       <div class="bar">
         <span class="sum">今日已签到 <b>1</b>/4</span>
-        <span>
+        <span class="acts">
+          <button class="btn primary" type="button">一键签到（3）</button>
           <button class="btn on" type="button">只看未签到（3）</button>
           <button class="btn" type="button">刷新</button>
         </span>
@@ -98,7 +101,7 @@
           </tr>
         </tbody>
       </table>
-      <p class="foot">签到遇到人机验证时会自动弹出独立验证窗口；完成后自动签到并关闭窗口。</p>
+      <p class="foot">「一键签到」依次处理所有未签到账号；遇到人机验证的账号会弹出独立验证窗口，完成后自动签到并关闭窗口。</p>
     </div>
   </section>
 </body>
